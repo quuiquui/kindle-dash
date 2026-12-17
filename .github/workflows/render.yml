@@ -1,0 +1,35 @@
+name: Ve dashboard Kindle
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: render
+  cancel-in-progress: true
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Ve va gui anh
+        env:
+          ICS_URL: ${{ secrets.ICS_URL }}
+          TODOIST_TOKEN: ${{ secrets.TODOIST_TOKEN }}
+          WORKER_URL: ${{ secrets.WORKER_URL }}
+          DASH_KEY: ${{ secrets.DASH_KEY }}
+        run: python dash/main.py
+      - name: Giu lich chay luon bat
+        uses: gautamkrishnar/keepalive-workflow@v2
