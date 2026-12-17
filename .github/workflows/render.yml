@@ -31,5 +31,3 @@ jobs:
           WORKER_URL: ${{ secrets.WORKER_URL }}
           DASH_KEY: ${{ secrets.DASH_KEY }}
         run: python dash/main.py
-      - name: Giu lich chay luon bat
-        uses: gautamkrishnar/keepalive-workflow@v2
