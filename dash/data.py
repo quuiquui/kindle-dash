@@ -170,21 +170,34 @@ NAMES = {"five_hour": "Phiên 5h", "seven_day": "Tuần"}
 
 
 def parse_claude(state, now):
-    """Chuyển JSON thô từ claude.ai thành các thanh hiển thị. Chịu được việc Anthropic đổi tên trường."""
+    """Chuyển JSON thô từ claude.ai thành các thanh hiển thị.
+    Nhận diện theo cấu trúc dữ liệu (không theo tên mã) để chịu được việc Anthropic đổi tên."""
     c = (state or {}).get("claude")
     if not c or not isinstance(c.get("raw"), dict):
         return None
     raw = c["raw"]
     bars = []
     for k, v in raw.items():
-        if isinstance(v, dict) and "utilization" in v and v.get("utilization") is not None:
+        if not isinstance(v, dict):
+            continue
+        # Hạn mức tín dụng có tiền (vd. Claude Duet): có limit_dollars + daily_limit_dollars
+        if v.get("limit_dollars") and v.get("used_dollars") is not None:
+            p = round(100 * float(v["used_dollars"]) / float(v["limit_dollars"]))
+            bars.append({"key": "credit_week", "name": "Duet tuần", "pct": p, "reset": _parse_time(v.get("resets_at"))})
+            dl, dr = v.get("daily_limit_dollars"), v.get("daily_remaining_dollars")
+            if dl and dr is not None:
+                p = round(100 * (float(dl) - float(dr)) / float(dl))
+                bars.append({"key": "credit_day", "name": "Duet 24h", "pct": max(0, min(100, p)),
+                             "reset": _parse_time(v.get("daily_resets_at"))})
+            continue
+        if "utilization" in v and v.get("utilization") is not None:
             p = _pct(v["utilization"])
             if p is None:
                 continue
             name = NAMES.get(k) or re.sub(r"^seven_day_", "Tuần ", k).replace("_", " ").title()
             bars.append({"key": k, "name": name, "pct": p, "reset": _parse_time(v.get("resets_at"))})
-    order = {"seven_day": 0, "five_hour": 1}
-    bars.sort(key=lambda b: order.get(b["key"], 2))
+    order = {"seven_day": 0, "five_hour": 1, "credit_week": 2, "credit_day": 3}
+    bars.sort(key=lambda b: order.get(b["key"], 9))
     week = next((b for b in bars if b["key"] == "seven_day"), None)
     pace = None
     if week and week["reset"]:
