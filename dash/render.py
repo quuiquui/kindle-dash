@@ -174,7 +174,10 @@ def render_day(ctx):
         y += 12
 
     # ----- Việc cần làm -----
-    claude_top = H - 330
+    # Khối Claude chỉ hiện khi số liệu còn mới (PC đang mở). Cũ quá 35 phút → ẩn, nhường chỗ.
+    c = ctx.get("claude")
+    show_claude = bool(c and c["bars"] and c["updated"] and now - c["updated"] <= timedelta(minutes=35))
+    claude_top = H - 330 if show_claude else H - 162
     y = section(d, y, "VIỆC CẦN LÀM", 30)
     tasks = ctx.get("tasks")
     if tasks is None:
@@ -197,20 +200,14 @@ def render_day(ctx):
         if len(tasks) > shown:
             d.text((M + 52, y), f"+{len(tasks) - shown} việc khác", font=F(26), fill=MID)
 
-    # ----- Claude (gọn) -----
+    # ----- Claude (gọn, chỉ khi PC đang mở) -----
     y = claude_top
-    d.line([M, y, W - M, y], fill=BLACK, width=3)
-    y += 16
-    c = ctx.get("claude")
-    d.text((M, y), "Claude", font=F(26, "Bold"), fill=BLACK)
-    if c and c["updated"]:
-        age = now - c["updated"]
-        txt = f"cập nhật {hm(c['updated'])}" + ("" if age < timedelta(hours=2) else f" ({c['updated']:%d/%m}) · mở Edge để cập nhật")
-        d.text((W - M, y + 2), txt, font=F(22), fill=MID, anchor="ra")
-    y += 42
-    if not c or not c["bars"]:
-        d.text((M, y + 10), "Chưa có số liệu · mở Edge đã đăng nhập Claude", font=F(26), fill=MID)
-    else:
+    if show_claude:
+        d.line([M, y, W - M, y], fill=BLACK, width=3)
+        y += 16
+        d.text((M, y), "Claude", font=F(26, "Bold"), fill=BLACK)
+        d.text((W - M, y + 2), f"cập nhật {hm(c['updated'])}", font=F(22), fill=MID, anchor="ra")
+        y += 42
         half = (W - 2 * M - 40) // 2
         for i, b in enumerate(c["bars"]):
             x = M + (i % 2) * (half + 40)
@@ -218,7 +215,7 @@ def render_day(ctx):
             d.text((x, yy), fit(d, b["name"], F(24, "SemiBold"), 130), font=F(24, "SemiBold"), fill=BLACK)
             bar(d, x + 140, yy + 6, half - 230, 20, b["pct"], c["pace"] if b["key"] == "seven_day" else None)
             d.text((x + half, yy - 2), f"{b['pct']}%", font=F(28, "Bold"), fill=BLACK, anchor="ra")
-    y += 110
+        y += 110
 
     # ----- Thời tiết 3 ngày -----
     d.line([M, y, W - M, y], fill=BLACK, width=2)
