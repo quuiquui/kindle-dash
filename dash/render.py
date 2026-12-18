@@ -3,6 +3,7 @@ import io
 import os
 from datetime import timedelta
 from PIL import Image, ImageDraw, ImageFont
+import clock
 from amlich import solar_to_lunar, can_chi_ngay, can_chi_nam, can_chi_thang
 
 W, H = 1236, 1648
@@ -96,6 +97,7 @@ def render_day(ctx):
     wx = ctx.get("weather")
 
     # ----- Đầu trang -----
+    clock.DAY.draw_colon(d)   # Kindle tự vẽ 4 chữ số giờ:phút vào ô này mỗi phút
     y = 36
     d.text((M, y), THU[today.weekday()], font=F(44, "SemiBold"), fill=DARK)
     d.text((M, y + 50), f"{today:%d/%m/%Y}", font=F(96, "Bold"), fill=BLACK)
@@ -104,12 +106,11 @@ def render_day(ctx):
     if ctx.get("battery") is not None:
         d.text((W - M, y - 14), f"Pin Kindle {ctx['battery']}%", font=F(22), fill=MID, anchor="ra")
     if wx:
-        d.text((W - M, y + 40), f"{wx['temp']}°", font=F(72, "Bold"), fill=BLACK, anchor="ra")
-        d.text((W - M, y + 124), wx["desc"], font=F(28), fill=DARK, anchor="ra")
+        d.text((W - M, y + 124), f"{wx['temp']}° · {wx['desc']}", font=F(28, "SemiBold"), fill=DARK, anchor="ra")
         if wx["aqi"] is not None:
             d.text((W - M, y + 162), f"AQI {wx['aqi']} · {wx['aqi_txt']}", font=F(28, "SemiBold"), fill=DARK, anchor="ra")
     else:
-        d.text((W - M, y + 60), "Lỗi thời tiết", font=F(26), fill=MID, anchor="ra")
+        d.text((W - M, y + 124), "Lỗi thời tiết", font=F(26), fill=MID, anchor="ra")
 
     if ctx.get("events") is None:
         line2 = "⚠ Không đọc được lịch"
@@ -238,20 +239,21 @@ def render_night(ctx):
     after_midnight = now.hour < 12
     tgt = now.date() if after_midnight else now.date() + timedelta(days=1)
     ld, lm, ly, _ = solar_to_lunar(tgt.day, tgt.month, tgt.year)
-    y = 120
-    d.text((W // 2, y), "HÔM NAY" if after_midnight else "NGÀY MAI", font=F(40, "SemiBold"), fill=MID, anchor="ma")
-    d.text((W // 2, y + 64), THU[tgt.weekday()], font=F(64, "Bold"), fill=BLACK, anchor="ma")
-    d.text((W // 2, y + 150), f"{tgt:%d/%m/%Y}", font=F(108, "Bold"), fill=BLACK, anchor="ma")
-    d.text((W // 2, y + 290), f"Âm lịch {ld}/{lm} · ngày {can_chi_ngay(tgt.day, tgt.month, tgt.year)} · tháng {can_chi_thang(lm, ly)}",
-           font=F(34), fill=DARK, anchor="ma")
+    clock.NIGHT.draw_colon(d)   # Kindle tự vẽ giờ:phút to ở giữa
+    y = clock.NIGHT.bottom + 50
+    lbl = ("HÔM NAY" if after_midnight else "NGÀY MAI") + f" · {THU[tgt.weekday()]}"
+    d.text((W // 2, y), lbl, font=F(40, "SemiBold"), fill=DARK, anchor="ma")
+    d.text((W // 2, y + 56), f"{tgt:%d/%m/%Y}", font=F(76, "Bold"), fill=BLACK, anchor="ma")
+    d.text((W // 2, y + 152), f"Âm lịch {ld}/{lm} · ngày {can_chi_ngay(tgt.day, tgt.month, tgt.year)} · tháng {can_chi_thang(lm, ly)}",
+           font=F(32), fill=DARK, anchor="ma")
     sh = ctx.get("shift_today") if after_midnight else ctx.get("shift_tomorrow")
     txt = shift_text(sh) or "Chưa có ca"
-    fb = F(50, "Bold")
+    fb = F(44, "Bold")
     tw = d.textlength(txt, font=fb)
-    d.rounded_rectangle([W // 2 - tw // 2 - 36, y + 370, W // 2 + tw // 2 + 36, y + 456], radius=18, fill=BLACK)
-    d.text((W // 2, y + 384), txt, font=fb, fill=255, anchor="ma")
+    d.rounded_rectangle([W // 2 - tw // 2 - 32, y + 214, W // 2 + tw // 2 + 32, y + 292], radius=16, fill=BLACK)
+    d.text((W // 2, y + 226), txt, font=fb, fill=255, anchor="ma")
 
-    y += 520
+    y += 340
     d.text((M, y), "VIỆC " + ("HÔM NAY" if after_midnight else "NGÀY MAI"), font=F(34, "Bold"), fill=BLACK)
     d.line([M, y + 50, W - M, y + 50], fill=BLACK, width=3)
     y += 72
