@@ -52,7 +52,9 @@ def hm(dt):
 def shift_text(sh):
     if not sh:
         return None
-    if sh["all_day"]:
+    dur = (sh["end"] - sh["start"]).total_seconds()
+    t = sh["title"].upper()
+    if sh["all_day"] or dur >= 23 * 3600 or " OFF" in t or " PQ0" in t:
         return sh["title"]
     return f"{sh['title']} {sh['start'].hour}:{sh['start'].minute:02d}–{sh['end'].hour}:{sh['end'].minute:02d}"
 
