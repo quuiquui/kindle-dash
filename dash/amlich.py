@@ -125,3 +125,7 @@ def can_chi_nam(lunar_year):
 if __name__ == "__main__":
     for d in [(18, 12, 2026), (17, 2, 2026), (1, 1, 2026)]:
         print(d, solar_to_lunar(*d), can_chi_ngay(*d))
+
+
+def can_chi_thang(lunar_month, lunar_year):
+    return f"{CAN[(lunar_year * 12 + lunar_month + 3) % 10]} {CHI[(lunar_month + 1) % 12]}"

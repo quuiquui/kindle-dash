@@ -3,7 +3,7 @@ import io
 import os
 from datetime import timedelta
 from PIL import Image, ImageDraw, ImageFont
-from amlich import solar_to_lunar, can_chi_ngay, can_chi_nam
+from amlich import solar_to_lunar, can_chi_ngay, can_chi_nam, can_chi_thang
 
 W, H = 1236, 1648
 M = 56
@@ -99,7 +99,7 @@ def render_day(ctx):
     y = 36
     d.text((M, y), THU[today.weekday()], font=F(44, "SemiBold"), fill=DARK)
     d.text((M, y + 50), f"{today:%d/%m/%Y}", font=F(96, "Bold"), fill=BLACK)
-    d.text((M, y + 162), f"Âm lịch {ld}/{lm} năm {can_chi_nam(ly)} · ngày {can_chi_ngay(today.day, today.month, today.year)}",
+    d.text((M, y + 162), f"Âm lịch {ld}/{lm} · ngày {can_chi_ngay(today.day, today.month, today.year)} · tháng {can_chi_thang(lm, ly)}",
            font=F(32), fill=DARK)
     if ctx.get("battery") is not None:
         d.text((W - M, y - 14), f"Pin Kindle {ctx['battery']}%", font=F(22), fill=MID, anchor="ra")
@@ -240,12 +240,12 @@ def render_night(ctx):
     now = ctx["now"]
     after_midnight = now.hour < 12
     tgt = now.date() if after_midnight else now.date() + timedelta(days=1)
-    ld, lm, _, _ = solar_to_lunar(tgt.day, tgt.month, tgt.year)
+    ld, lm, ly, _ = solar_to_lunar(tgt.day, tgt.month, tgt.year)
     y = 120
     d.text((W // 2, y), "HÔM NAY" if after_midnight else "NGÀY MAI", font=F(40, "SemiBold"), fill=MID, anchor="ma")
     d.text((W // 2, y + 64), THU[tgt.weekday()], font=F(64, "Bold"), fill=BLACK, anchor="ma")
     d.text((W // 2, y + 150), f"{tgt:%d/%m/%Y}", font=F(108, "Bold"), fill=BLACK, anchor="ma")
-    d.text((W // 2, y + 290), f"Âm lịch {ld}/{lm} · ngày {can_chi_ngay(tgt.day, tgt.month, tgt.year)}",
+    d.text((W // 2, y + 290), f"Âm lịch {ld}/{lm} · ngày {can_chi_ngay(tgt.day, tgt.month, tgt.year)} · tháng {can_chi_thang(lm, ly)}",
            font=F(34), fill=DARK, anchor="ma")
     sh = ctx.get("shift_today") if after_midnight else ctx.get("shift_tomorrow")
     txt = shift_text(sh) or "Chưa có ca"
