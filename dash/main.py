@@ -1,4 +1,4 @@
-"""Chạy mỗi 15 phút trên GitHub Actions: lấy dữ liệu → vẽ ảnh ngày + đêm → gửi lên Cloudflare Worker.
+"""Chạy mỗi 5 phút trên GitHub Actions: lấy dữ liệu → vẽ ảnh ngày + đêm → gửi lên Cloudflare Worker.
 
 Biến môi trường (GitHub Secrets): ICS_URL, TODOIST_TOKEN, WORKER_URL, DASH_KEY
 Chạy thử trên máy:  python dash/main.py --local   (ghi ra day.png / night.png, không gửi đi)
