@@ -71,11 +71,17 @@ def get_events(ics_url, start: date, end: date):
 
 
 # ---------------- Todoist ----------------
+# Dự án KHÔNG hiện trên Kindle (vẫn giữ trong Todoist để điện thoại báo).
+# 6jCfFCHHPMV4crQF = dự án "Lịch ca" (nhắc "Ngủ sớm, mai ca sáng", "Chuẩn bị đi ca chiều"...)
+HIDDEN_PROJECT_IDS = {"6jCfFCHHPMV4crQF"}
+
+
 def get_tasks(token, today: date):
-    """Việc quá hạn + 7 ngày tới, theo thứ tự anh sắp trong Todoist."""
+    """Việc quá hạn + hôm nay + ngày mai (bỏ dự án ẩn), theo thứ tự anh sắp trong Todoist."""
+    tomorrow = today + timedelta(days=1)
     tasks, cursor = [], None
     while True:
-        q = {"query": "overdue | 7 days", "limit": 200}
+        q = {"query": "overdue | today | tomorrow", "limit": 200}
         if cursor:
             q["cursor"] = cursor
         res = http_json("https://api.todoist.com/api/v1/tasks/filter?" + urllib.parse.urlencode(q),
@@ -86,10 +92,14 @@ def get_tasks(token, today: date):
             break
     out = []
     for t in tasks:
+        if t.get("project_id") in HIDDEN_PROJECT_IDS:
+            continue
         due = (t.get("due") or {}).get("date")
         if not due:
             continue
         d = date.fromisoformat(due[:10])
+        if d > tomorrow:
+            continue
         out.append({
             "title": t.get("content", "").strip(),
             "due": d,

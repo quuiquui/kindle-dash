@@ -184,7 +184,7 @@ def render_day(ctx):
     if tasks is None:
         d.text((M, y), "⚠ Lỗi đọc Todoist", font=F(34), fill=MID)
     elif not tasks:
-        d.text((M, y), "Không có việc trong 7 ngày tới", font=F(34), fill=MID)
+        d.text((M, y), "Không có việc hôm nay, ngày mai", font=F(34), fill=MID)
     else:
         shown = 0
         for t in tasks:
