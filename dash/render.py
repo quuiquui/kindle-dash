@@ -227,7 +227,7 @@ def render_day(ctx):
             name = "Hôm nay" if f["date"] == today else THU[f["date"].weekday()]
             d.text((x, y + 14), name, font=F(24, "Bold"), fill=BLACK)
             d.text((x, y + 46), f"{f['lo']}°–{f['hi']}° · mưa {f['rain']}%", font=F(24), fill=DARK)
-    d.text((W - M, H - 22), f"Biên Hòa · làm mới 15 phút · {hm(now)}", font=F(20), fill=MID, anchor="rd")
+    d.text((W - M, H - 22), f"Biên Hòa · làm mới 5 phút · {hm(now)}", font=F(20), fill=MID, anchor="rd")
     return to_png(img)
 
 
